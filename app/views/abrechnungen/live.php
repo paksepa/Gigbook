@@ -1,6 +1,8 @@
 <?php
-/** @var ?int $jahr @var list<int> $jahre @var array $werke */
+/** @var ?int $jahr @var list<int> $jahre @var array $werke @var bool $kompakt */
 $euro = [Abrechnungen::class, 'euro'];
+$filter = ['jahr' => $jahr ? (string)$jahr : null, 'ansicht' => $kompakt ? 'kompakt' : null];
+$summeGesamt = array_sum(array_column($werke, 'summe'));
 $postenGesamt = array_sum(array_map(static fn($w) => count($w['posten']), $werke));
 ?>
 <div class="seitenkopf">
@@ -11,16 +13,21 @@ $postenGesamt = array_sum(array_map(static fn($w) => count($w['posten']), $werke
 </div>
 
 <div class="knopfleiste nicht-drucken">
-  <a class="knopf" href="<?= e(url('/abrechnungen/live/csv', ['jahr' => $jahr ? (string)$jahr : null])) ?>">CSV für Excel</a>
+  <a class="knopf" href="<?= e(url('/abrechnungen/live/csv', $filter)) ?>">CSV für Excel<?= $kompakt ? ' (kompakt)' : '' ?></a>
   <button type="button" class="knopf" data-drucken>Drucken / PDF</button>
   <a class="knopf" href="<?= e(url('/abrechnungen' . ($jahr ? '/' . $jahr : ''))) ?>">Zur Übersicht</a>
 </div>
 
+<nav class="chips nicht-drucken" aria-label="Ansicht">
+  <a class="chip<?= !$kompakt ? ' aktiv' : '' ?>" href="<?= e(url('/abrechnungen/live', ['ansicht' => null] + $filter)) ?>">Ausführlich</a>
+  <a class="chip<?= $kompakt ? ' aktiv' : '' ?>" href="<?= e(url('/abrechnungen/live', ['ansicht' => 'kompakt'] + $filter)) ?>">Kompakt</a>
+</nav>
+
 <?php if (count($jahre) > 0): ?>
   <nav class="chips nicht-drucken" aria-label="Ausschüttungsjahr">
-    <a class="chip<?= $jahr === null ? ' aktiv' : '' ?>" href="<?= e(url('/abrechnungen/live')) ?>">Alle Jahre</a>
+    <a class="chip<?= $jahr === null ? ' aktiv' : '' ?>" href="<?= e(url('/abrechnungen/live', ['jahr' => null] + $filter)) ?>">Alle Jahre</a>
     <?php foreach ($jahre as $j): ?>
-      <a class="chip<?= $j === $jahr ? ' aktiv' : '' ?>" href="<?= e(url('/abrechnungen/live', ['jahr' => (string)$j])) ?>"><?= $j ?></a>
+      <a class="chip<?= $j === $jahr ? ' aktiv' : '' ?>" href="<?= e(url('/abrechnungen/live', ['jahr' => (string)$j] + $filter)) ?>"><?= $j ?></a>
     <?php endforeach ?>
   </nav>
 <?php endif ?>
@@ -30,6 +37,28 @@ $postenGesamt = array_sum(array_map(static fn($w) => count($w['posten']), $werke
 <?php else: ?>
   <p class="klein gedimmt"><?= count($werke) ?> Werk<?= count($werke) === 1 ? '' : 'e' ?> · <?= $postenGesamt ?> Posten<?= $jahr ? " · Ausschüttungen $jahr" : ' · alle Ausschüttungen' ?></p>
 
+  <?php if ($kompakt): ?>
+    <section class="karte">
+      <ul class="liste kompakt live-kompakt">
+        <?php foreach ($werke as $w): ?>
+          <li class="zeile-betrag">
+            <span>
+              <?php if ($w['werk_id']): ?><a href="<?= e(url('/werke/' . $w['werk_id'])) ?>"><strong><?= e($w['titel']) ?></strong></a>
+              <?php else: ?><strong><?= e($w['titel']) ?></strong><?php endif ?>
+              <small class="gedimmt"><?= e(implode(' · ', array_filter([
+                  (string)$w['werknummer'],
+                  $w['auffuehrungen'] . ' Aufführung' . ($w['auffuehrungen'] === 1 ? '' : 'en'),
+                  implode(', ', $w['sparten']),
+                  'Abr. ' . implode(', ', $w['abrechnungsnummern']),
+              ]))) ?></small>
+            </span>
+            <span class="betrag"><?= e($euro($w['summe'])) ?></span>
+          </li>
+        <?php endforeach ?>
+        <li class="zeile-betrag summe-zeile"><span><strong>Summe</strong></span><span class="betrag"><?= e($euro($summeGesamt)) ?></span></li>
+      </ul>
+    </section>
+  <?php else: ?>
   <?php foreach ($werke as $w): ?>
     <section class="karte live-werk"<?= $w['werknummer'] ? ' id="werk-' . e(preg_replace('/[^0-9-]/', '', $w['werknummer'])) . '"' : '' ?>>
       <h2 class="kopf-betrag">
@@ -55,4 +84,5 @@ $postenGesamt = array_sum(array_map(static fn($w) => count($w['posten']), $werke
       </ul>
     </section>
   <?php endforeach ?>
+  <?php endif ?>
 <?php endif ?>

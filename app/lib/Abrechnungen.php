@@ -268,7 +268,23 @@ final class Abrechnungen
             $werke[$schluessel]['abrechnungen'][$p['abrechnungsnummer']] = true;
             $werke[$schluessel]['posten'][] = $p;
         }
-        return array_values(array_map(static fn($w) => ['abrechnungen' => count($w['abrechnungen'])] + $w, $werke));
+        return array_values(array_map(static function ($w) {
+            $auffuehrungen = [];
+            foreach ($w['posten'] as $p) {
+                // dieselbe Aufführung steht oft in mehreren Sparten (U und M) – einmal zählen
+                $auffuehrungen[($p['nutzung_von'] ?? '') . '|' . ($p['beschreibung'] ?? '')] = true;
+            }
+            $sparten = array_values(array_unique(array_column($w['posten'], 'kuerzel')));
+            sort($sparten);
+            $nummern = array_map('strval', array_keys($w['abrechnungen']));
+            sort($nummern);
+            return [
+                'abrechnungen' => count($w['abrechnungen']),
+                'abrechnungsnummern' => $nummern,
+                'sparten' => $sparten,
+                'auffuehrungen' => count($auffuehrungen),
+            ] + $w;
+        }, $werke));
     }
 
     /** Anzahl Live-Posten eines Werks (für den Hinweis auf der Werkseite). */
@@ -284,11 +300,22 @@ final class Abrechnungen
         );
     }
 
-    /** CSV (Semikolon, UTF-8 mit BOM – öffnet sich direkt in Excel). */
-    public static function liveCsv(array $werke): string
+    /** CSV (Semikolon, UTF-8 mit BOM – öffnet sich direkt in Excel). Kompakt: eine Zeile je Werk. */
+    public static function liveCsv(array $werke, bool $kompakt = false): string
     {
         $h = fopen('php://memory', 'r+');
         fwrite($h, "\xEF\xBB\xBF");
+        if ($kompakt) {
+            fputcsv($h, ['Werknummer', 'Titel', 'Aufführungen', 'Sparten', 'Abrechnungsnummern', 'Betrag €'], ';', '"', '');
+            foreach ($werke as $w) {
+                fputcsv($h, [(string)$w['werknummer'], $w['titel'], $w['auffuehrungen'], implode(', ', $w['sparten']),
+                    implode(', ', $w['abrechnungsnummern']), number_format($w['summe'], 2, ',', '')], ';', '"', '');
+            }
+            rewind($h);
+            $csv = (string)stream_get_contents($h);
+            fclose($h);
+            return $csv;
+        }
         fputcsv($h, ['Werknummer', 'Titel', 'Ausschüttung', 'Sparte', 'Abrechnungsnummer', 'Aufführung', 'Veranstaltung',
             'Anteil %', 'Betrag €'], ';', '"', '');
         foreach ($werke as $w) {

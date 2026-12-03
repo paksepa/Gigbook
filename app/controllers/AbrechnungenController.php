@@ -87,6 +87,7 @@ final class AbrechnungenController
             'jahr' => $jahr,
             'jahre' => Abrechnungen::jahre(),
             'werke' => Abrechnungen::liveWerke($jahr),
+            'kompakt' => self::kompaktAusAnfrage(),
         ], 'Werke in Live-Abrechnungen', 'abrechnungen');
     }
 
@@ -94,10 +95,15 @@ final class AbrechnungenController
     {
         $jahr = self::jahrAusAnfrage();
         ExportController::senden(
-            Abrechnungen::liveCsv(Abrechnungen::liveWerke($jahr)),
+            Abrechnungen::liveCsv(Abrechnungen::liveWerke($jahr), self::kompaktAusAnfrage()),
             'text/csv; charset=utf-8',
-            'gema-live-abrechnungen' . ($jahr ? "-$jahr" : '') . '.csv'
+            'gema-live-abrechnungen' . (self::kompaktAusAnfrage() ? '-kompakt' : '') . ($jahr ? "-$jahr" : '') . '.csv'
         );
+    }
+
+    private static function kompaktAusAnfrage(): bool
+    {
+        return ($_GET['ansicht'] ?? '') === 'kompakt';
     }
 
     private static function jahrAusAnfrage(): ?int

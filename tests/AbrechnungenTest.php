@@ -142,3 +142,15 @@ test('Abrechnungen: Werke in Live-Abrechnungen (Nachweis Höhereinstufung)', fun
     wahr(str_contains($csv, '111-001;HERBSTMONAT;01.06.2026;U;2026000001;22.05.2025;"LVR Landesmuseum, Bonn · Quartett";100;28,00'), 'CSV-Zeile');
     wahr(str_contains($csv, '222-001;SPINNING;01.06.2026;U;2026000001;29.12.2025;"Heimathirsch, Köln · Band";25;2,50'), 'Anteil 25 %');
 });
+
+test('Abrechnungen: Live-Werke kompakt (eine Zeile je Werk)', function () {
+    Abrechnungen::importieren(abrechnung_beispiel());
+    $live = Abrechnungen::liveWerke();
+    gleich(1, $live[0]['auffuehrungen']);
+    gleich(['U'], $live[0]['sparten']);
+    gleich(['2026000001'], $live[0]['abrechnungsnummern']);
+    $csv = Abrechnungen::liveCsv($live, true);
+    wahr(str_contains($csv, "Werknummer;Titel;Aufführungen;Sparten;Abrechnungsnummern;\"Betrag €\""), 'Kopf kompakt');
+    wahr(str_contains($csv, '111-001;HERBSTMONAT;1;U;2026000001;28,00'), 'Zeile kompakt');
+    gleich(3, substr_count(trim($csv), "\n") + 1, 'Kopf + 2 Werke');
+});
