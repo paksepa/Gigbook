@@ -186,6 +186,7 @@ final class WerkeController
             'werk' => $werk,
             'fehler' => $fehler,
             'verwendungen' => $werk['id'] ? Werke::verwendungen((int)$werk['id']) : 0,
+            'liveAbrechnungen' => $werk['id'] ? Abrechnungen::liveAnzahl($werk['gema_werknummer'] ?? null) : 0,
             'zurueck' => preg_match('#^/auftritte/\d+$#', $zurueck) ? $zurueck : '',
             'werksuche' => (bool)Config::get('werksuche'),
             'alleKategorien' => Kategorien::alle(),

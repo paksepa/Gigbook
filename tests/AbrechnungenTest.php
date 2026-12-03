@@ -122,3 +122,23 @@ test('Abrechnungen: nur Summe, Abweichung, ZIP, Löschen, JSON-Sicherung', funct
     gleich(0, (int)Db::wert('SELECT COUNT(*) FROM abrechnung_posten'), 'Posten mitgelöscht');
     wirft(Eingabefehler::class, fn() => Abrechnungen::importieren(['x.csv' => "a;b\n1;2"]));
 });
+
+test('Abrechnungen: Werke in Live-Abrechnungen (Nachweis Höhereinstufung)', function () {
+    $werk = Werke::speichern(null, ['titel' => 'Herbstmonat', 'gema_werknummer' => '111-001']);
+    Abrechnungen::importieren(abrechnung_beispiel());
+    $live = Abrechnungen::liveWerke();
+    gleich(['HERBSTMONAT', 'SPINNING'], array_column($live, 'titel'), 'nur Live-Sparten, Streaming fehlt');
+    gleich($werk, $live[0]['werk_id']);
+    gleich(1, $live[0]['abrechnungen']);
+    gleich('2026000001', $live[0]['posten'][0]['abrechnungsnummer']);
+    gleich('2025-05-22', $live[0]['posten'][0]['nutzung_von']);
+    gleich(28.0, round($live[0]['summe'], 2));
+    gleich([], Abrechnungen::liveWerke(2025), 'Filter nach Ausschüttungsjahr');
+    gleich(1, Abrechnungen::liveAnzahl('111-001'));
+    gleich(0, Abrechnungen::liveAnzahl(null));
+
+    $csv = Abrechnungen::liveCsv($live);
+    wahr(str_starts_with($csv, "\xEF\xBB\xBF" . 'Werknummer;Titel;Ausschüttung'), 'CSV-Kopf mit BOM');
+    wahr(str_contains($csv, '111-001;HERBSTMONAT;01.06.2026;U;2026000001;22.05.2025;"LVR Landesmuseum, Bonn · Quartett";100;28,00'), 'CSV-Zeile');
+    wahr(str_contains($csv, '222-001;SPINNING;01.06.2026;U;2026000001;29.12.2025;"Heimathirsch, Köln · Band";25;2,50'), 'Anteil 25 %');
+});

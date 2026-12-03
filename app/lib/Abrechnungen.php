@@ -243,6 +243,70 @@ final class Abrechnungen
         ];
     }
 
+    /**
+     * Werke in Live-Abrechnungen (Bereich "Live / Wiedergabe": U, E, M …) mit allen Einzelposten –
+     * z. B. als Nachweis für einen Antrag auf Höhereinstufung.
+     * @param ?int $jahr Ausschüttungsjahr; null = alle
+     * @return list<array{werknummer:?string, titel:string, werk_id:?int, summe:float, abrechnungen:int, posten:list<array>}>
+     */
+    public static function liveWerke(?int $jahr = null): array
+    {
+        $werke = [];
+        foreach (Db::alle(
+            "SELECT p.werknummer, p.titel, p.betrag, p.anteil, p.nutzung_von, p.nutzung_bis, p.beschreibung, p.quelle,
+                    a.termin, a.kuerzel, a.sparte, a.abrechnungsnummer,
+                    (SELECT id FROM werk WHERE gema_werknummer = p.werknummer ORDER BY id LIMIT 1) AS werk_id
+               FROM abrechnung_posten p JOIN abrechnung a ON a.abrechnungsnummer = p.abrechnungsnummer
+              WHERE a.bereich LIKE 'Live%'" . ($jahr !== null ? ' AND substr(a.termin, 1, 4) = ?' : '') . "
+              ORDER BY p.titel COLLATE NOCASE, a.termin, p.nutzung_von, a.kuerzel",
+            $jahr !== null ? [(string)$jahr] : []
+        ) as $p) {
+            $schluessel = $p['werknummer'] ?? 'titel:' . $p['titel'];
+            $werke[$schluessel] ??= ['werknummer' => $p['werknummer'], 'titel' => $p['titel'],
+                'werk_id' => $p['werk_id'] === null ? null : (int)$p['werk_id'], 'summe' => 0.0, 'abrechnungen' => [], 'posten' => []];
+            $werke[$schluessel]['summe'] += (float)$p['betrag'];
+            $werke[$schluessel]['abrechnungen'][$p['abrechnungsnummer']] = true;
+            $werke[$schluessel]['posten'][] = $p;
+        }
+        return array_values(array_map(static fn($w) => ['abrechnungen' => count($w['abrechnungen'])] + $w, $werke));
+    }
+
+    /** Anzahl Live-Posten eines Werks (für den Hinweis auf der Werkseite). */
+    public static function liveAnzahl(?string $werknummer): int
+    {
+        if ($werknummer === null || $werknummer === '') {
+            return 0;
+        }
+        return (int)Db::wert(
+            "SELECT COUNT(*) FROM abrechnung_posten p JOIN abrechnung a ON a.abrechnungsnummer = p.abrechnungsnummer
+              WHERE a.bereich LIKE 'Live%' AND p.werknummer = ?",
+            [$werknummer]
+        );
+    }
+
+    /** CSV (Semikolon, UTF-8 mit BOM – öffnet sich direkt in Excel). */
+    public static function liveCsv(array $werke): string
+    {
+        $h = fopen('php://memory', 'r+');
+        fwrite($h, "\xEF\xBB\xBF");
+        fputcsv($h, ['Werknummer', 'Titel', 'Ausschüttung', 'Sparte', 'Abrechnungsnummer', 'Aufführung', 'Veranstaltung',
+            'Anteil %', 'Betrag €'], ';', '"', '');
+        foreach ($werke as $w) {
+            foreach ($w['posten'] as $p) {
+                fputcsv($h, [
+                    (string)$w['werknummer'], $w['titel'], datum_de($p['termin']), $p['kuerzel'], $p['abrechnungsnummer'],
+                    $p['nutzung_von'] ? datum_de($p['nutzung_von']) : '', (string)$p['beschreibung'],
+                    $p['anteil'] === null ? '' : number_format((float)$p['anteil'], 0, ',', ''),
+                    number_format((float)$p['betrag'], 2, ',', ''),
+                ], ';', '"', '');
+            }
+        }
+        rewind($h);
+        $csv = (string)stream_get_contents($h);
+        fclose($h);
+        return $csv;
+    }
+
     /** @return list<array{monat:int, summe:float}> für die Jahresauswahl */
     public static function monateMitDaten(int $jahr): array
     {

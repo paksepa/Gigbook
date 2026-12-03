@@ -49,6 +49,8 @@ final class App
 
             ['GET', '/abrechnungen', [AbrechnungenController::class, 'start']],
             ['POST', '/abrechnungen/import', [AbrechnungenController::class, 'importieren']],
+            ['GET', '/abrechnungen/live', [AbrechnungenController::class, 'live']],
+            ['GET', '/abrechnungen/live/csv', [AbrechnungenController::class, 'liveCsv']],
             ['GET', '/abrechnungen/(\d{4})', [AbrechnungenController::class, 'jahr']],
             ['GET', '/abrechnungen/(\d{4})/(\d{1,2})', [AbrechnungenController::class, 'monat']],
             ['POST', '/abrechnungen/(\d{4})/(\d{1,2})/loeschen', [AbrechnungenController::class, 'monatLoeschen']],

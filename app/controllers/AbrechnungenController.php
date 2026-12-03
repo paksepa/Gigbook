@@ -79,6 +79,32 @@ final class AbrechnungenController
         weiterleiten('/abrechnungen');
     }
 
+    /** Werke in Live-Abrechnungen (Nachweis für Höhereinstufung). ?jahr=2026 filtert nach Ausschüttungsjahr. */
+    public static function live(): void
+    {
+        $jahr = self::jahrAusAnfrage();
+        View::seite('abrechnungen/live', [
+            'jahr' => $jahr,
+            'jahre' => Abrechnungen::jahre(),
+            'werke' => Abrechnungen::liveWerke($jahr),
+        ], 'Werke in Live-Abrechnungen', 'abrechnungen');
+    }
+
+    public static function liveCsv(): void
+    {
+        $jahr = self::jahrAusAnfrage();
+        ExportController::senden(
+            Abrechnungen::liveCsv(Abrechnungen::liveWerke($jahr)),
+            'text/csv; charset=utf-8',
+            'gema-live-abrechnungen' . ($jahr ? "-$jahr" : '') . '.csv'
+        );
+    }
+
+    private static function jahrAusAnfrage(): ?int
+    {
+        return isset($_GET['jahr']) && preg_match('/^\d{4}$/', (string)$_GET['jahr']) ? (int)$_GET['jahr'] : null;
+    }
+
     public static function monatLoeschen(int $jahr, int $monat): void
     {
         Abrechnungen::monatLoeschen($jahr, $monat);

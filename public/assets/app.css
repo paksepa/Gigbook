@@ -362,3 +362,8 @@ h3.kopf-betrag { font-size: .95rem; margin: 18px 0 4px; color: var(--gedimmt); }
   .liste li { break-inside: avoid; }
   a { color: inherit; text-decoration: none; }
 }
+
+.live-werk h2 a { color: inherit; text-decoration: none; }
+.live-werk h2 small { display: block; font-size: .8rem; font-weight: 400; margin-top: 2px; }
+.live-werk > p { margin: 0 0 4px; }
+.live-werk { scroll-margin-top: 12px; }

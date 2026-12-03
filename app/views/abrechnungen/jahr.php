@@ -12,6 +12,10 @@ $gesamt = max(0.01, $auswertung['summe']);
   <button type="button" class="knopf nicht-drucken" data-drucken>Drucken / PDF</button>
 </div>
 
+<div class="knopfleiste nicht-drucken">
+  <a class="knopf" href="<?= e(url('/abrechnungen/live', ['jahr' => (string)$jahr])) ?>">Werke in Live-Abrechnungen</a>
+</div>
+
 <?php if (count($jahre) > 1): ?>
   <nav class="chips nicht-drucken" aria-label="Jahr">
     <?php foreach ($jahre as $j): ?>

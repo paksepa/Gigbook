@@ -1,5 +1,5 @@
 <?php
-/** @var array $werk @var ?string $fehler @var int $verwendungen @var string $zurueck @var bool $werksuche @var array $alleKategorien */
+/** @var array $werk @var ?string $fehler @var int $verwendungen @var string $zurueck @var bool $werksuche @var array $alleKategorien @var int $liveAbrechnungen */
 $id = $werk['id'] ?? null;
 $komponisten = $werk['komponisten'] ?? [];
 if (!$komponisten) {
@@ -51,6 +51,11 @@ $dauer = $werk['dauer_eingabe'] ?? Dauer::format(isset($werk['dauer_sek']) && $w
       <input type="text" name="dauer" value="<?= e($dauer) ?>" inputmode="decimal" placeholder="7:30" autocomplete="off" maxlength="8">
     </label>
   </div>
+
+  <?php if (!empty($liveAbrechnungen)): ?>
+    <p class="klein">In <?= $liveAbrechnungen ?> Live-Abrechnungsposten enthalten ·
+      <a href="<?= e(url('/abrechnungen/live')) ?>#werk-<?= e(preg_replace('/[^0-9-]/', '', (string)$werk['gema_werknummer'])) ?>">ansehen</a></p>
+  <?php endif ?>
 
   <label>ISWC <small class="gedimmt">optional</small>
     <input type="text" name="iswc" value="<?= e($werk['iswc'] ?? '') ?>" placeholder="T-123.456.789-0" autocomplete="off" maxlength="20">
