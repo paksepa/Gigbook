@@ -8,6 +8,13 @@
     Allow from all
 </IfModule>
 
+# PHP-Einstellungsdatei nicht ausliefern
+<Files ".user.ini">
+    <IfModule mod_authz_core.c>
+        Require all denied
+    </IfModule>
+</Files>
+
 Options -Indexes
 DirectoryIndex index.php
 
